@@ -238,9 +238,10 @@
       { name: 'Flanking Firestorm', subs: ['Affray: Ambuscade','Strike: Surround the Enemy','Domination: Claim What\'s Yours'] },
       { name: 'Smokescreen', subs: ['Affray: Keep the Enemy Close','Strike: Feign Weakness','Domination: Execute the Plan'] },
       { name: 'Burning for Vengeance', subs: ['Affray: Search Every Inch','Strike: Quick Pursuit','Domination: Bring Them In'] },
-      { name: 'Legend of the Parch', subs: ['Affray: Daring Rescue','Strike: Command from the Front','Domination: Hero of Legend'] }
-    ],
-    BAD_MOON_FACES: ['Cacklin\'', 'Grinnin\'', 'Scowlin\'', 'Sulkin\''],
+   { name: 'Legend of the Parch', subs: ['Affray: Daring Rescue','Strike: Command from the Front','Domination: Hero of Legend'] },
+{ name: 'Scorched Earth', subs: ['Affray: Smoulder','Strike: Ignite','Domination: Incinerate'] }
+ ],
+   BAD_MOON_FACES: ['Cacklin\'', 'Grinnin\'', 'Scowlin\'', 'Sulkin\''],
     BAD_MOON_DESCS: [
       '+5 Control non-SQUIG MOONCLAN · SPIDERFANG crit 5+ · GITMOB charge&shoot after retreat',
       '+5 Control non-SQUIG MOONCLAN · SPIDERFANG crit 5+ · TROGGOTH -1 Rend from enemy attacks',
@@ -298,7 +299,7 @@
   };
   const KHORNE_ORDER = ['murderlust','divine_scorn','punish_pacifist','murder_mystic','revel','glorious','slaughter','cleave'];
 
-  const FACTIONS={Order:['Cities of Sigmar','Daughters of Khaine','Fyreslayers','Idoneth Deepkin','Kharadron Overlords','Lumineth Realm-lords','Seraphon','Stormcast Eternals','Sylvaneth'],Chaos:['Blades of Khorne','Disciples of Tzeentch','Helsmiths of Hashut','Hedonites of Slaanesh','Maggotkin of Nurgle','Skaven','Slaves to Darkness'],Death:['Flesh-Eater Courts','Nighthaunt','Ossiarch Bonereapers','Soulblight Gravelords'],Destruction:['Gloomspite Gitz','Ironjawz','Kruleboyz','Ogor Mawtribes','Sons of Behemat']};
+  const FACTIONS={Order:['Cities of Sigmar','Daughters of Khaine','Idoneth Deepkin','Kharadron Overlords','Khazalite Holds','Lumineth Realm-lords','Seraphon','Stormcast Eternals','Sylvaneth'],Chaos:['Blades of Khorne','Disciples of Tzeentch','Helsmiths of Hashut','Hedonites of Slaanesh','Maggotkin of Nurgle','Skaven','Slaves to Darkness'],Death:['Flesh-Eater Courts','Nighthaunt','Ossiarch Bonereapers','Soulblight Gravelords'],Destruction:['Gloomspite Gitz','Ironjawz','Kruleboyz','Ogor Mawtribes','Sons of Behemat']};
   const GAC={Order:'#4a90d9',Chaos:'#c0392b',Death:'#8e44ad',Destruction:'#27ae60'};
   const ALL_F=Object.entries(FACTIONS).flatMap(([ga,fs])=>fs.map(f=>({name:f,ga})));
   const gaFor=f=>ALL_F.find(x=>x.name===f)?.ga||'Order';
@@ -2099,9 +2100,9 @@
     const activeStep = data.step || 0;
     const isSelected = activeTrack !== null;
     const tracks = {
-      storm: { label: 'Storm', steps: ['Unpredictable Tide', 'Inexorable Tide', "Storm's Wrath"], descs: ['Teleport a unit not in combat', '✦1 Rend against IDONETH DEEPKIN units', 'Melee weapons have Crit (Mortal)'] },
-      sea: { label: 'Sea', steps: ['Concealing Tide', 'Swift Tide', "Sea's Embrace"], descs: ['✦1 hit for units that didn\'t CHARGE', 'Run and still Shoot/Charge', 'Strike-First'] }
-    };
+  storm: { label: 'Storm', steps: ['Unpredictable Tide', 'Inexorable Tide', "Storm's Wrath"], descs: ['Teleport a unit not in combat', '-1 Rend for attacks targeting Deepkin units', 'Melee weapons have Crit (Mortal)'] },
+  sea: { label: 'Sea', steps: ['Concealing Tide', 'Swift Tide', "Sea's Embrace"], descs: ['-1 to hit if target did not Charge', 'Run and still Shoot/Charge', 'Strike-First'] }
+};
     let html = '<div style="display:flex; gap:12px; justify-content:center;">';
     for (const [trackKey, trackData] of Object.entries(tracks)) {
       html += '<div style="flex:1; text-align:center;">';
