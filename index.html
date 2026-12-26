@@ -1378,13 +1378,23 @@
     cancelResetPw: function() { S.admin.resetTarget = null; S.admin.resetPw = ''; render(true); },
 
     doResetPw: async function(u) {
-      if (!S.admin.resetPw.trim()) { toast('Enter a new password.', true); return; }
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(usernameToEmail(u));
-      if (error) { toast(error.message, true); return; }
-      toast('Password reset email sent.');
-      S.admin.resetTarget = null;
-      S.admin.resetPw = '';
-      render(true);
+      const statusEl = document.getElementById('reset-status');
+      const setStatus = (m, err) => { if (statusEl) { statusEl.textContent = m; statusEl.style.color = err ? 'var(--red)' : 'var(--gold3)'; } toast(m, err); };
+      const pw = (getInputValue('admin.resetPw') || S.admin.resetPw || '').trim();
+      if (!pw || pw.length < 6) { setStatus('Enter a new password (6+ characters).', true); return; }
+      setStatus('Resetting password for ' + u + '...');
+      try {
+        const invokePromise = supabaseClient.functions.invoke('admin-reset-password', {
+          body: { username: u, newPassword: pw }
+        });
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out after 15 seconds — check the Edge Function logs in Supabase.')), 15000));
+        const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
+        if (error || data?.error) { setStatus('Reset failed: ' + (data?.error || error.message), true); return; }
+      } catch (e) {
+        setStatus('Reset failed: ' + (e.message || e), true); return;
+      }
+      setStatus('Password updated for ' + u + '.');
+      setTimeout(() => { S.admin.resetTarget = null; S.admin.resetPw = ''; render(true); }, 1200);
     },
 
     showEditName: function(u) { S.admin.editTarget = u; S.admin.editName = DataCache.user(u)?.displayName || ''; S.admin.resetTarget = null; render(true); },
@@ -1905,7 +1915,7 @@
   // ------------------------------------------------------------------
 
   function renderLogin() {
-    const shared = '<div class="login-wrap"><div class="login-logo"><div style="font-size:40px;margin-bottom:8px">⚔️</div><div class="login-title">Age of Sigmar<br>Battle Tracker</div><div class="login-sub">"Warducks... Assemble"</div><div style="font-size:10px; color:var(--dim); margin-top:4px; opacity:0.7; letter-spacing:0.05em;">v0.9.9 – Supabase</div></div><div class="login-box">';
+    const shared = '<div class="login-wrap"><div class="login-logo"><div style="font-size:40px;margin-bottom:8px">⚔️</div><div class="login-title">Age of Sigmar<br>Battle Tracker</div><div class="login-sub">"Warducks... Assemble"</div><div style="font-size:10px; color:var(--dim); margin-top:4px; opacity:0.7; letter-spacing:0.05em;">v0.9.12 – Supabase</div></div><div class="login-box">';
     if (S.auth.loginMode === 'login') {
       return shared +
         UI.errorMessage(S.auth.loginError) +
@@ -2684,7 +2694,7 @@
         let tr = '';
         if (exp) {
           tr = '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px">' +
-            (S.admin.resetTarget === u.username ? UI.formField('New Password for ' + esc(u.username), UI.passwordInput('admin.resetPw', { placeholder: 'New password' })) + '<div class="btn-row"><button class="btn btn-o btn-sm" onclick="Actions.cancelResetPw()">Cancel</button><button class="btn btn-g btn-sm" onclick="Actions.doResetPw(\'' + esc(u.username) + '\')">' + ic('check', 14) + ' Confirm Reset</button></div>' : '<button class="btn btn-o btn-sm" onclick="Actions.showResetPw(\'' + esc(u.username) + '\')">' + ic('lock', 14) + ' Reset Password</button>') +
+            '<button class="btn btn-o btn-sm" type="button" onclick="Actions.showResetPw(\'' + esc(u.username) + '\')">' + ic('lock', 14) + ' Reset Password</button>' +
             (S.admin.editTarget === u.username ? UI.formField('New Display Name', UI.textInput('admin.editName', { value: S.admin.editName })) + '<div class="btn-row"><button class="btn btn-o btn-sm" onclick="Actions.cancelEditName()">Cancel</button><button class="btn btn-g btn-sm" onclick="Actions.doEditName(\'' + esc(u.username) + '\')">' + ic('check', 14) + ' Save</button></div>' : '<button class="btn btn-o btn-sm" onclick="Actions.showEditName(\'' + esc(u.username) + '\')">' + ic('edit', 14) + ' Edit Name</button>') +
             '<button class="btn btn-sm ' + (u.isSuspended ? 'btn-g' : 'btn-o') + '" onclick="Actions.doToggleSuspend(\'' + esc(u.username) + '\')">' + ic('refresh', 14) + ' ' + (u.isSuspended ? 'Unsuspend' : 'Suspend') + '</button>' +
             (S.admin.confDel === u.username ? '<div style="font-size:13px;color:var(--red);margin-bottom:6px">Type username to confirm:</div>' + UI.textInput('admin.delInput', { placeholder: u.username, value: S.admin.delInput, oninput: 'S.admin.delInput=this.value' }) + '<div class="btn-row" style="margin-top:8px"><button class="btn btn-o btn-sm" onclick="Actions.cancelDeleteUser()">Cancel</button><button class="btn btn-d btn-sm" onclick="Actions.doDeleteUser(\'' + esc(u.username) + '\')">' + ic('trash', 14) + ' Delete</button></div>' : '<button class="btn btn-d btn-sm" onclick="Actions.showDeleteUser(\'' + esc(u.username) + '\')">' + ic('trash', 14) + ' Delete Account</button>') +
@@ -2692,6 +2702,12 @@
         }
         return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;cursor:pointer" onclick="Actions.toggleUserExpand(\'' + esc(u.username) + '\')"><div><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:bold">' + esc(u.username) + '</span>' + (u.isSuspended ? ' <span class="susp">SUSPENDED</span>' : '') + '</div><div style="font-size:12px;color:var(--dim);margin-top:2px">@' + esc(u.username) + ' · ' + (u.gamesPlayed || 0) + ' games · ' + (u.wins || 0) + ' wins · ' + (u.draws || 0) + ' draws</div></div><span style="color:var(--dim)">' + ic('chevdown', 14) + '</span></div>' + tr + '</div>';
       }).join('') || UI.emptyState('No registered users yet.');
+      if (S.admin.resetTarget) {
+        ct += '<div class="overlay" onclick="Actions.cancelResetPw()"><div class="sheet" onclick="event.stopPropagation()"><div class="sh-handle"></div><div class="sh-head">Reset Password — ' + esc(S.admin.resetTarget) + '</div><div class="sh-body" style="padding:16px">' +
+          UI.formField('New Password', UI.passwordInput('admin.resetPw', { placeholder: 'New password (6+ characters)', oninput: 'S.admin.resetPw=this.value' })) +
+          '<div id="reset-status" style="min-height:20px;font-size:13px;margin-bottom:10px;color:var(--gold3)"></div><div class="btn-row"><button class="btn btn-o" type="button" onclick="Actions.cancelResetPw()">Cancel</button><button class="btn btn-g" type="button" onclick="Actions.doResetPw(S.admin.resetTarget)">' + ic('check', 14) + ' Confirm Reset</button></div>' +
+          '</div></div></div>';
+      }
     } else if (S.admin.tab === 1) {
       let cs = '';
       if (S.admin.confDelGameId) {
